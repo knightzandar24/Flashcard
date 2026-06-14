@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Flashcards Hub</title>
+<style>
+body {font-family: Arial, sans-serif; background:#f4f6fb; margin:0; padding:20px;}
+h1 {text-align:center; color:#2c3e50;}
+input {padding:5px; margin:5px;}
+button {padding:10px; margin:5px; cursor:pointer;}
+.cardContainer {display:flex; flex-direction:column; gap:10px; margin-top:20px;}
+.card {background:white; border-radius:8px; padding:15px; font-size:18px; position:relative;}
+.card button {position:absolute; top:5px; right:5px; background:red; color:white; border:none; padding:2px 5px; cursor:pointer;}
+.modal {display:none; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); background:white; border:2px solid #333; padding:20px; z-index:1000; min-width:300px; max-width:500px;}
+.modal-header {font-weight:bold; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center;}
+.modal-close {cursor:pointer; color:red;}
+.overlay {display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.3); z-index:900;}
+</style>
+</head>
+<body>
+
+<h1>Flashcards Hub</h1>
+
+<input id="front" placeholder="Front of card">
+<input id="back" placeholder="Back of card">
+<button onclick="addCard()">Add Card</button>
+<button onclick="openFlashcardModal()">Open Flashcards</button>
+
+<div class="cardContainer" id="cardContainer"></div>
+
+<div class="overlay" id="overlay"></div>
+<div class="modal" id="modal">
+  <div class="modal-header">
+    <span id="modalTitle">Flashcards</span>
+    <span class="modal-close" onclick="closeModal()">X</span>
+  </div>
+  <div id="modalContent"></div>
+</div>
+
+<script>
+let cards = JSON.parse(localStorage.getItem("cards"))||[];
+const cardContainer = document.getElementById("cardContainer");
+const overlay = document.getElementById("overlay");
+const modal = document.getElementById("modal");
+const modalContent = document.getElementById("modalContent");
+
+function renderCards(){
+  cardContainer.innerHTML="";
+  cards.forEach((c,i)=>{
+    const div = document.createElement("div");
+    div.className="card";
+    div.textContent=c.front;
+    const delBtn = document.createElement("button");
+    delBtn.textContent="X";
+    delBtn.onclick = e => { e.stopPropagation(); cards.splice(i,1); renderCards(); localStorage.setItem("cards",JSON.stringify(cards)); };
+    div.appendChild(delBtn);
+    cardContainer.appendChild(div);
+  });
+}
+
+function addCard(){
+  if(front.value && back.value){
+    cards.push({front:front.value, back:back.value});
+    front.value=back.value="";
+    renderCards();
+    localStorage.setItem("cards",JSON.stringify(cards));
+  }
+}
+renderCards();
+
+function openModal(contentHtml){
+  modalContent.innerHTML=contentHtml;
+  overlay.style.display='block';
+  modal.style.display='block';
+}
+function closeModal(){ overlay.style.display='none'; modal.style.display='none'; }
+
+function openFlashcardModal(){
+  if(cards.length===0){ alert("Add cards first"); return; }
+  let idx=0, flipped=false;
+  const content=`<div id="cardArea" style="border:1px solid #333;padding:20px;margin:10px;font-size:18px;min-height:50px;">${cards[0].front}</div>
+  <button onclick="prevCard()">Previous</button>
+  <button onclick="flipCard()">Flip</button>
+  <button onclick="nextCard()">Next</button>
+  <button onclick="shuffleCards()">Shuffle</button>`;
+  openModal(content);
+  window.prevCard=()=>{ idx=(idx-1+cards.length)%cards.length; flipped=false; document.getElementById("cardArea").textContent=cards[idx].front; }
+  window.nextCard=()=>{ idx=(idx+1)%cards.length; flipped=false; document.getElementById("cardArea").textContent=cards[idx].front; }
+  window.flipCard=()=>{ flipped=!flipped; document.getElementById("cardArea").textContent=flipped?cards[idx].back:cards[idx].front; }
+  window.shuffleCards=()=>{ cards.sort(()=>Math.random()-0.5); idx=0; flipped=false; document.getElementById("cardArea").textContent=cards[idx].front; renderCards(); localStorage.setItem("cards",JSON.stringify(cards)); }
+}
+</script>
+
+</body>
+</html>
